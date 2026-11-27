@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ruta de Curvaria</title>
+<meta name="description" content="Una ruta en moto compartida con Curvaria. Ábrela en la app para empezarla.">
+<meta property="og:title" content="Ruta en moto · Curvaria">
+<meta property="og:description" content="Toca para abrir la ruta en Curvaria y empezarla.">
+<meta property="og:image" content="https://curvariaap-glitch.github.io/logo.png">
+<meta property="og:type" content="website">
+<style>
+:root{--bg:#0A0C0F;--surf:#161A1F;--raised:#20262E;--text:#ECEEF0;--t2:#949CA6;--acc:#FF8A3D;--on:#1A0D03;--cyan:#4FD8EB;--stroke:#2A3038}
+@media (prefers-color-scheme: light){:root{--bg:#F3F4F6;--surf:#FFFFFF;--raised:#EEF0F3;--text:#14171B;--t2:#5A636E;--acc:#B8500A;--on:#FFFFFF;--cyan:#0A6F7E;--stroke:#D9DDE3}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.45 -apple-system,system-ui,sans-serif}
+main{max-width:520px;margin:0 auto;padding:28px 16px 40px}
+header{display:flex;gap:12px;align-items:center;margin-bottom:18px}
+header img{width:44px;height:44px;border-radius:11px}
+.label{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--t2);font-weight:600}
+.card{background:var(--surf);border:1px solid var(--stroke);border-radius:18px;padding:16px;margin-bottom:14px}
+h1{font-size:26px;margin:4px 0 2px;line-height:1.2}
+.sum{color:var(--t2);margin:0 0 12px}
+ol{margin:0;padding:0;list-style:none}
+li{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--stroke)}
+li:first-child{border-top:0}
+.n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--acc);color:var(--on);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
+.n.c{background:#F24059;color:#fff}
+.d{color:var(--t2);font-size:14px}
+.btn{display:block;text-align:center;text-decoration:none;font-weight:700;border-radius:14px;padding:15px;margin-top:10px;font-size:17px;border:0;width:100%;cursor:pointer;font-family:inherit}
+.primary{background:var(--acc);color:var(--on)}
+.secondary{background:var(--raised);color:var(--text);border:1px solid var(--stroke)}
+.note{color:var(--t2);font-size:14px}
+.err{color:#F06262}
+</style>
+</head>
+<body>
+<main>
+<header><img src="../logo.png" alt=""><div><div class="label">Curvaria</div><strong>Ruta compartida</strong></div></header>
+<div class="card" id="route">
+  <div class="label">Ruta</div>
+  <h1 id="name">Cargando la ruta…</h1>
+  <p class="sum" id="sum"></p>
+  <ol id="stops"></ol>
+</div>
+<a class="btn primary" id="open" href="#">Abrir en Curvaria</a>
+<button class="btn secondary" id="gpx" hidden>Descargar GPX</button>
+<a class="btn secondary" id="maps" hidden target="_blank" rel="noopener">Ver la salida en el mapa</a>
+<div class="card" style="margin-top:18px">
+  <p class="note" style="margin:0">Si tienes Curvaria en el iPhone, «Abrir en Curvaria» carga la ruta lista para empezar, con lo que tardas en llegar a la salida.</p>
+  <p class="note">Curvaria está en pruebas privadas (TestFlight): pide una invitación a quien te ha pasado la ruta.</p>
+  <p class="note" style="margin-bottom:0">El GPX sirve para Garmin, TomTom, Calimoto, Kurviger y otros navegadores.</p>
+</div>
+</main>
+<script>
+(function () {
+  var hash = location.hash.slice(1);
+  var open = document.getElementById('open');
+  open.href = 'curvaria://r#' + hash;
+  function fail(text) {
+    document.getElementById('name').textContent = 'No se puede leer esta ruta';
+    document.getElementById('sum').innerHTML = '<span class="err">' + text + '</span>';
+  }
+  if (!hash || hash.charAt(0) !== '1') { fail('El enlace está incompleto. Pide que te lo vuelvan a enviar.'); return; }
+  function fromB64(s) {
+    s = s.replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) s += '=';
+    var bin = atob(s), out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function esc(t) { return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;'); }
+  var bytes;
+  try { bytes = fromB64(hash.slice(1)).slice(8); } catch (e) { fail('El enlace está dañado.'); return; }
+  if (typeof DecompressionStream === 'undefined') {
+    document.getElementById('name').textContent = 'Ruta de Curvaria';
+    document.getElementById('sum').textContent = 'Ábrela en la app para verla.';
+    return;
+  }
+  new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text().then(function (json) {
+    var r = JSON.parse(json);
+    var name = r.n || 'Ruta';
+    document.title = name + ' · Curvaria';
+    document.getElementById('name').textContent = name;
+    var curvy = r.s.filter(function (s) { return s.k === 1; }).length;
+    var sum = r.s.length + (r.s.length === 1 ? ' parada' : ' paradas');
+    if (curvy) sum += ' · ' + curvy + (curvy === 1 ? ' tramo' : ' tramos');
+    if (r.o & 4) sum += ' · ida y vuelta';
+    document.getElementById('sum').textContent = sum;
+    var list = document.getElementById('stops');
+    var points = [];
+    r.s.forEach(function (s, i) {
+      var li = document.createElement('li');
+      li.innerHTML = '<span class="n' + (s.k === 1 ? ' c' : '') + '">' + (i + 1) + '</span><span><div>' + esc(s.n) + '</div><div class="d">' + esc(s.d) + '</div></span>';
+      list.appendChild(li);
+      for (var j = 0; j < s.p.length; j += 2) {
+        var label = s.k === 1 ? (j === 0 ? 'Inicio de ' + s.r : j === s.p.length - 2 ? 'Fin de ' + s.r : s.r + ' (tramo)') : s.n;
+        points.push({ lat: s.p[j] / 1e5, lon: s.p[j + 1] / 1e5, name: label });
+      }
+    });
+    if (points.length) {
+      var maps = document.getElementById('maps');
+      maps.href = 'https://maps.apple.com/?daddr=' + points[0].lat + ',' + points[0].lon;
+      maps.hidden = false;
+      var gpx = document.getElementById('gpx');
+      gpx.hidden = false;
+      gpx.onclick = function () {
+        var x = '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Curvaria" xmlns="http://www.topografix.com/GPX/1/1">\n';
+        x += '  <metadata><name>' + esc(name) + '</name></metadata>\n';
+        points.forEach(function (p) { x += '  <wpt lat="' + p.lat.toFixed(6) + '" lon="' + p.lon.toFixed(6) + '"><name>' + esc(p.name) + '</name></wpt>\n'; });
+        x += '  <rte>\n    <name>' + esc(name) + '</name>\n';
+        points.forEach(function (p) { x += '    <rtept lat="' + p.lat.toFixed(6) + '" lon="' + p.lon.toFixed(6) + '"><name>' + esc(p.name) + '</name></rtept>\n'; });
+        x += '  </rte>\n</gpx>\n';
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([x], { type: 'application/gpx+xml' }));
+        a.download = name.replace(/[\/\\:?%*|"<>]/g, ' ').trim() + '.gpx';
+        document.body.appendChild(a); a.click(); a.remove();
+      };
+    }
+  }).catch(function () { fail('El enlace está dañado. Pide que te lo vuelvan a enviar.'); });
+})();
+</script>
+</body>
+</html>

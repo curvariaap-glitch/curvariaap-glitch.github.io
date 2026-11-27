@@ -1,0 +1,16 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appIDs": ["853AJ42638.es.braism.trazada"],
+        "appID": "853AJ42638.es.braism.trazada",
+        "paths": ["/r/*", "/r"],
+        "components": [
+          { "/": "/r/*", "comment": "Rutas compartidas de Curvaria" },
+          { "/": "/r", "comment": "Rutas compartidas de Curvaria" }
+        ]
+      }
+    ]
+  }
+}
