@@ -87,6 +87,10 @@ li:first-child{border-top:0}
     if (curvy) sum += ' · ' + curvy + (curvy === 1 ? ' tramo' : ' tramos');
     if (r.o & 4) sum += ' · ida y vuelta';
     document.getElementById('sum').textContent = sum;
+    if (r.m) {
+      var when = new Date(r.m * 60000).toLocaleString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
+      document.getElementById('sum').textContent = '🏍️ Quedada: ' + when + ' · ' + sum;
+    }
     var list = document.getElementById('stops');
     var points = [];
     r.s.forEach(function (s, i) {
